@@ -1,0 +1,815 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Hostel Desk — Complaint Portal</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-alt: #f8fafc;
+      --text: #0f172a;
+      --text-muted: #475569;
+      --border: #cbd5e1;
+      --border-strong: #64748b;
+      --primary: #1d4ed8;
+      --primary-hover: #1e40af;
+      --primary-soft: #dbeafe;
+      --success: #15803d;
+      --success-soft: #dcfce7;
+      --warning: #b45309;
+      --warning-soft: #fef3c7;
+      --danger: #b91c1c;
+      --danger-soft: #fee2e2;
+      --shadow: 0 1px 3px rgb(15 23 42 / 0.08), 0 4px 12px rgb(15 23 42 / 0.04);
+      --radius: 12px;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0f172a;
+        --surface: #1e293b;
+        --surface-alt: #0f172a;
+        --text: #f8fafc;
+        --text-muted: #cbd5e1;
+        --border: #334155;
+        --border-strong: #94a3b8;
+        --primary: #60a5fa;
+        --primary-hover: #93c5fd;
+        --primary-soft: #1e3a8a;
+        --success: #4ade80;
+        --success-soft: #14532d;
+        --warning: #fbbf24;
+        --warning-soft: #78350f;
+        --danger: #f87171;
+        --danger-soft: #7f1d1d;
+        --shadow: 0 2px 8px rgb(0 0 0 / 0.35);
+      }
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      margin: 0;
+      padding: 1.25rem;
+      line-height: 1.5;
+    }
+
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+    }
+
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      margin-block-end: 1.5rem;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: clamp(1.5rem, 2.5vw, 1.875rem);
+      letter-spacing: -0.02em;
+    }
+
+    .brand p {
+      margin: 0.25rem 0 0;
+      color: var(--text-muted);
+      font-size: 0.95rem;
+    }
+
+    .stats {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+    }
+
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.625rem 1rem;
+      min-width: 96px;
+      box-shadow: var(--shadow);
+    }
+
+    .stat-label {
+      display: block;
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+    }
+
+    .stat-value {
+      font-size: 1.375rem;
+      font-weight: 700;
+      line-height: 1.2;
+    }
+
+    .stat-open .stat-value { color: var(--warning); }
+    .stat-resolved .stat-value { color: var(--success); }
+
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(300px, 380px) 1fr;
+      gap: 1.5rem;
+      align-items: start;
+    }
+
+    @media (max-width: 860px) {
+      .layout {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.5rem;
+      box-shadow: var(--shadow);
+    }
+
+    .card h2 {
+      margin: 0 0 1rem;
+      font-size: 1.2rem;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 0.3rem;
+      margin-block-end: 1rem;
+    }
+
+    label, legend {
+      font-weight: 600;
+      font-size: 0.92rem;
+    }
+
+    .hint {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+    }
+
+    input[type="text"],
+    input[type="search"],
+    select,
+    textarea {
+      width: 100%;
+      font: inherit;
+      font-size: max(1rem, 1em);
+      padding: 0.65rem 0.75rem;
+      min-height: 48px;
+      color: var(--text);
+      background-color: var(--surface);
+      border: 1.5px solid var(--border-strong);
+      border-radius: 8px;
+      transition: border-color 0.15s ease;
+    }
+
+    textarea {
+      min-height: 96px;
+      resize: vertical;
+    }
+
+    input:focus-visible,
+    select:focus-visible,
+    textarea:focus-visible,
+    button:focus-visible,
+    .table-wrapper:focus-visible {
+      outline: 3px solid var(--primary);
+      outline-offset: 2px;
+    }
+
+    :is(input, select, textarea):user-invalid {
+      border-color: var(--danger);
+      background-color: color-mix(in oklab, var(--danger-soft) 35%, var(--surface));
+    }
+
+    :is(input, select, textarea):user-valid {
+      border-color: var(--success);
+    }
+
+    .error-msg {
+      display: none;
+      font-size: 0.85rem;
+      color: var(--danger);
+      font-weight: 500;
+    }
+
+    :is(input, select, textarea):user-invalid + .error-msg {
+      display: block;
+    }
+
+    fieldset {
+      border: 0;
+      padding: 0;
+      margin: 0 0 1rem;
+    }
+
+    fieldset legend {
+      margin-block-end: 0.4rem;
+    }
+
+    .priority-group {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.5rem;
+    }
+
+    .priority-option {
+      position: relative;
+    }
+
+    .priority-option input {
+      position: absolute;
+      opacity: 0;
+      inset: 0;
+      margin: 0;
+      cursor: pointer;
+    }
+
+    .priority-option label {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 44px;
+      padding: 0.4rem 0.5rem;
+      border: 1.5px solid var(--border-strong);
+      border-radius: 8px;
+      font-size: 0.9rem;
+      cursor: pointer;
+      user-select: none;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .priority-option input:checked + label {
+      background-color: var(--primary-soft);
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    .priority-option input:focus-visible + label {
+      outline: 3px solid var(--primary);
+      outline-offset: 2px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.4rem;
+      font: inherit;
+      font-weight: 600;
+      font-size: 0.95rem;
+      min-height: 48px;
+      padding: 0.6rem 1.1rem;
+      border-radius: 8px;
+      border: 1.5px solid transparent;
+      cursor: pointer;
+      transition: background-color 0.15s ease, opacity 0.15s ease;
+    }
+
+    .btn-primary {
+      width: 100%;
+      background-color: var(--primary);
+      color: #ffffff;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      .btn-primary {
+        color: #0f172a;
+      }
+    }
+
+    .btn-primary:hover {
+      background-color: var(--primary-hover);
+    }
+
+    .btn-sm {
+      min-height: 38px;
+      padding: 0.35rem 0.7rem;
+      font-size: 0.84rem;
+    }
+
+    .btn-resolve {
+      background-color: var(--success-soft);
+      color: var(--success);
+      border-color: var(--success);
+    }
+
+    .btn-reopen {
+      background-color: var(--surface-alt);
+      color: var(--text);
+      border-color: var(--border-strong);
+    }
+
+    .btn-delete {
+      background-color: var(--danger-soft);
+      color: var(--danger);
+      border-color: var(--danger);
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      align-items: center;
+      justify-content: space-between;
+      margin-block-end: 1rem;
+    }
+
+    .search-box {
+      flex: 1 1 220px;
+    }
+
+    .search-box input {
+      min-height: 42px;
+      padding: 0.45rem 0.75rem;
+    }
+
+    .filter-pills {
+      display: flex;
+      gap: 0.35rem;
+      flex-wrap: wrap;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      min-height: 38px;
+      padding: 0.3rem 0.75rem;
+      border-radius: 999px;
+      font-size: 0.86rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      cursor: pointer;
+    }
+
+    .pill[aria-pressed="true"] {
+      background: var(--primary-soft);
+      color: var(--primary);
+      border-color: var(--primary);
+    }
+
+    .table-wrapper {
+      overflow: auto;
+      max-inline-size: 100%;
+      max-block-size: min(560px, 75vh);
+      container-type: inline-size;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 0;
+      text-align: left;
+      font-size: 0.92rem;
+    }
+
+    thead {
+      position: sticky;
+      inset-block-start: 0;
+      z-index: 1;
+      background: var(--surface-alt);
+    }
+
+    th, td {
+      padding: 0.75rem 0.85rem;
+      border-block-end: 1px solid var(--border);
+      vertical-align: top;
+    }
+
+    th {
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+      font-weight: 700;
+    }
+
+    tbody tr:last-child td,
+    tbody tr:last-child th {
+      border-block-end: 0;
+    }
+
+    tbody th {
+      font-size: 0.92rem;
+      text-transform: none;
+      letter-spacing: normal;
+      color: var(--text);
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .meta-sub {
+      display: block;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-top: 0.15rem;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+      padding: 0.2rem 0.55rem;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .badge-open {
+      background: var(--warning-soft);
+      color: var(--warning);
+    }
+
+    .badge-resolved {
+      background: var(--success-soft);
+      color: var(--success);
+    }
+
+    .badge-high {
+      background: var(--danger-soft);
+      color: var(--danger);
+    }
+
+    .badge-medium {
+      background: var(--warning-soft);
+      color: var(--warning);
+    }
+
+    .badge-low {
+      background: var(--primary-soft);
+      color: var(--primary);
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 2.5rem 1rem;
+      color: var(--text-muted);
+    }
+
+    .empty-state strong {
+      display: block;
+      color: var(--text);
+      margin-bottom: 0.25rem;
+      font-size: 1.05rem;
+    }
+
+    @container (width < 600px) {
+      .table-wrapper {
+        border: 0;
+        max-block-size: none;
+      }
+
+      table, thead, tbody, tr, th, td {
+        display: block;
+      }
+
+      thead {
+        display: none;
+      }
+
+      tbody tr {
+        margin-block-end: 0.85rem;
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        overflow: hidden;
+        background: var(--surface);
+      }
+
+      tbody th {
+        background: var(--surface-alt);
+        border-block-end: 1px solid var(--border);
+      }
+
+      td {
+        display: flex;
+        justify-content: space-between;
+        gap: 1rem;
+        border-block-end: 1px solid var(--border);
+      }
+
+      td::before {
+        font-weight: 700;
+        color: var(--text-muted);
+        font-size: 0.82rem;
+        flex-shrink: 0;
+      }
+
+      td:nth-child(2)::before { content: "Student: "; }
+      td:nth-child(3)::before { content: "Issue: "; }
+      td:nth-child(4)::before { content: "Priority: "; }
+      td:nth-child(5)::before { content: "Status: "; }
+      td:nth-child(6)::before { content: "Action: "; }
+    }
+
+    .visually-hidden {
+      position: absolute;
+      clip-path: inset(50%);
+      overflow: hidden;
+      width: 1px;
+      height: 1px;
+      margin: -1px;
+      padding: 0;
+      border: 0;
+      white-space: nowrap;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="topbar">
+      <div class="brand">
+        <h1>Hostel Desk</h1>
+        <p>Log, track, and resolve student room &amp; facility complaints</p>
+      </div>
+      <div class="stats" aria-label="Complaint summary">
+        <div class="stat-card">
+          <span class="stat-label">Total</span>
+          <span class="stat-value" id="stat-total">0</span>
+        </div>
+        <div class="stat-card stat-open">
+          <span class="stat-label">Open</span>
+          <span class="stat-value" id="stat-open">0</span>
+        </div>
+        <div class="stat-card stat-resolved">
+          <span class="stat-label">Resolved</span>
+          <span class="stat-value" id="stat-resolved">0</span>
+        </div>
+      </div>
+    </header>
+
+    <main class="layout">
+      <section class="card" aria-labelledby="form-heading">
+        <h2 id="form-heading">New Complaint</h2>
+        <form id="complaintForm" aria-labelledby="form-heading">
+          <div class="field">
+            <label for="name">Student Name <span aria-hidden="true">*</span></label>
+            <input type="text" id="name" name="name" placeholder="Enter your full name" autocomplete="name" required>
+            <span class="error-msg"><span aria-hidden="true">⚠</span> Please enter the student name.</span>
+          </div>
+
+          <div class="field">
+            <label for="room">Room Number <span aria-hidden="true">*</span></label>
+            <span id="room-hint" class="hint">Format: Block-Room (e.g. B-204)</span>
+            <input type="text" id="room" name="room" placeholder="e.g. B-204" aria-describedby="room-hint" autocorrect="off" autocapitalize="characters" spellcheck="false" required>
+            <span class="error-msg"><span aria-hidden="true">⚠</span> Please enter a room number.</span>
+          </div>
+
+          <div class="field">
+            <label for="category">Category</label>
+            <select id="category" name="category">
+              <option value="Electrical">Electrical</option>
+              <option value="Plumbing">Plumbing</option>
+              <option value="Wi-Fi / Network">Wi-Fi / Network</option>
+              <option value="Cleaning">Cleaning</option>
+              <option value="Furniture">Furniture</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+
+          <fieldset>
+            <legend>Priority</legend>
+            <div class="priority-group">
+              <div class="priority-option">
+                <input type="radio" id="prio-low" name="priority" value="Low">
+                <label for="prio-low">Low</label>
+              </div>
+              <div class="priority-option">
+                <input type="radio" id="prio-med" name="priority" value="Medium" checked>
+                <label for="prio-med">Medium</label>
+              </div>
+              <div class="priority-option">
+                <input type="radio" id="prio-high" name="priority" value="High">
+                <label for="prio-high">High</label>
+              </div>
+            </div>
+          </fieldset>
+
+          <div class="field">
+            <label for="issue">Complaint Details <span aria-hidden="true">*</span></label>
+            <textarea id="issue" name="issue" placeholder="Describe the hostel issue clearly..." required></textarea>
+            <span class="error-msg"><span aria-hidden="true">⚠</span> Please describe the issue.</span>
+          </div>
+
+          <button type="submit" class="btn btn-primary">Submit Complaint</button>
+        </form>
+      </section>
+
+      <section class="card" aria-labelledby="complaints-heading">
+        <h2 id="complaints-heading">Complaints List</h2>
+
+        <div class="toolbar">
+          <search class="search-box">
+            <label for="searchInput" class="visually-hidden">Search complaints</label>
+            <input type="search" id="searchInput" placeholder="Search room, name, issue...">
+          </search>
+
+          <div class="filter-pills" role="group" aria-label="Filter by status">
+            <button type="button" class="pill" data-filter="all" aria-pressed="true">All</button>
+            <button type="button" class="pill" data-filter="open" aria-pressed="false">Open</button>
+            <button type="button" class="pill" data-filter="resolved" aria-pressed="false">Resolved</button>
+          </div>
+        </div>
+
+        <div id="tableRegion" tabindex="0" role="region" aria-labelledby="complaints-heading" class="table-wrapper" hidden>
+          <table>
+            <caption class="visually-hidden">Submitted hostel complaints</caption>
+            <thead>
+              <tr>
+                <th scope="col">Room</th>
+                <th scope="col">Student</th>
+                <th scope="col">Issue</th>
+                <th scope="col">Priority</th>
+                <th scope="col">Status</th>
+                <th scope="col">Action</th>
+              </tr>
+            </thead>
+            <tbody id="list"></tbody>
+          </table>
+        </div>
+
+        <div id="emptyState" class="empty-state">
+          <strong>No complaints found</strong>
+          <span id="emptyHint">Submit a complaint using the form to get started.</span>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "complaints";
+    let complaints = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+    let activeFilter = "all";
+    let searchQuery = "";
+
+    const listEl = document.getElementById("list");
+    const tableRegion = document.getElementById("tableRegion");
+    const emptyState = document.getElementById("emptyState");
+    const emptyHint = document.getElementById("emptyHint");
+    const searchInput = document.getElementById("searchInput");
+
+    function save() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(complaints));
+    }
+
+    function escapeText(str) {
+      const div = document.createElement("div");
+      div.textContent = str ?? "";
+      return div.innerHTML;
+    }
+
+    function formatTime(date) {
+      return date.toLocaleString("en-GB", {
+        day: "2-digit",
+        month: "short",
+        hour: "2-digit",
+        minute: "2-digit",
+        hour12: true,
+      });
+    }
+
+    function render() {
+      const openCount = complaints.filter((c) => c.status === "Open").length;
+      const resolvedCount = complaints.length - openCount;
+      document.getElementById("stat-total").textContent = complaints.length;
+      document.getElementById("stat-open").textContent = openCount;
+      document.getElementById("stat-resolved").textContent = resolvedCount;
+
+      const q = searchQuery.trim().toLowerCase();
+      const filtered = complaints
+        .map((c, idx) => ({ c, idx }))
+        .filter(({ c }) => {
+          if (activeFilter === "open" && c.status !== "Open") return false;
+          if (activeFilter === "resolved" && c.status !== "Resolved") return false;
+          if (!q) return true;
+          return [c.name, c.room, c.issue, c.category || ""].some((v) =>
+            v.toLowerCase().includes(q)
+          );
+        });
+
+      listEl.innerHTML = "";
+      if (filtered.length === 0) {
+        tableRegion.hidden = true;
+        emptyState.hidden = false;
+        emptyHint.textContent =
+          q || activeFilter !== "all"
+            ? "Try clearing your search or switching the status filter."
+            : "Submit a complaint using the form to get started.";
+        return;
+      }
+
+      tableRegion.hidden = false;
+      emptyState.hidden = true;
+
+      for (const { c, idx } of filtered) {
+        const prio = c.priority || "Medium";
+        const prioSymbol = prio === "High" ? "!" : prio === "Medium" ? "•" : "↓";
+        const isOpen = c.status === "Open";
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <th scope="row">
+            ${escapeText(c.room)}
+            <span class="meta-sub">${escapeText(c.created_at || "")}</span>
+          </th>
+          <td>${escapeText(c.name)}</td>
+          <td>
+            <strong>${escapeText(c.category || "Other")}</strong>
+            <span class="meta-sub">${escapeText(c.issue)}</span>
+          </td>
+          <td><span class="badge badge-${prio.toLowerCase()}">${prioSymbol} ${escapeText(prio)}</span></td>
+          <td>
+            <span class="badge ${isOpen ? "badge-open" : "badge-resolved"}">
+              ${isOpen ? "● Open" : "✓ Resolved"}
+            </span>
+          </td>
+          <td>
+            <div class="actions">
+              <button type="button" class="btn btn-sm ${isOpen ? "btn-resolve" : "btn-reopen"}" data-action="toggle" data-index="${idx}">
+                ${isOpen ? "Resolve" : "Reopen"}
+              </button>
+              <button type="button" class="btn btn-sm btn-delete" data-action="delete" data-index="${idx}" aria-label="Delete complaint from ${escapeText(c.room)}">
+                Delete
+              </button>
+            </div>
+          </td>
+        `;
+        listEl.appendChild(tr);
+      }
+    }
+
+    listEl.addEventListener("click", (e) => {
+      const btn = e.target.closest("button[data-action]");
+      if (!btn) return;
+      const idx = Number(btn.dataset.index);
+      if (btn.dataset.action === "toggle") {
+        complaints[idx].status = complaints[idx].status === "Open" ? "Resolved" : "Open";
+      } else if (btn.dataset.action === "delete") {
+        complaints.splice(idx, 1);
+      }
+      save();
+      render();
+    });
+
+    document.querySelectorAll(".pill[data-filter]").forEach((pill) => {
+      pill.addEventListener("click", () => {
+        activeFilter = pill.dataset.filter;
+        document.querySelectorAll(".pill[data-filter]").forEach((p) => {
+          p.setAttribute("aria-pressed", String(p === pill));
+        });
+        render();
+      });
+    });
+
+    searchInput.addEventListener("input", (e) => {
+      searchQuery = e.target.value;
+      render();
+    });
+
+    document.getElementById("complaintForm").addEventListener("submit", function (e) {
+      e.preventDefault();
+      const priority = this.querySelector('input[name="priority"]:checked')?.value || "Medium";
+      complaints.unshift({
+        name: document.getElementById("name").value.trim(),
+        room: document.getElementById("room").value.trim(),
+        category: document.getElementById("category").value,
+        priority,
+        issue: document.getElementById("issue").value.trim(),
+        status: "Open",
+        created_at: formatTime(new Date()),
+      });
+      save();
+      this.reset();
+      render();
+    });
+
+    render();
+  </script>
+</body>
+</html>
